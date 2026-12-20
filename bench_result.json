@@ -1,0 +1,295 @@
+{
+  "schema": "classics-ocr-proofread-bench/1",
+  "date": "2026-12-20",
+  "rules_version": "0.1.0",
+  "rule_count": 20,
+  "base": "tests/fixtures/bench_base.txt",
+  "base_chars": 1630,
+  "min_injections": 1000,
+  "profiles_labels": {
+    "default": "通用底本",
+    "siku": "四库本"
+  },
+  "profiles": {
+    "default": {
+      "profile": "default",
+      "copies": 21,
+      "injected_per_copy": 48,
+      "chars": 34230,
+      "clean_control_hits": 0,
+      "injected": 1008,
+      "tp": 1008,
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fix_injected": 798,
+      "fix_corrected": 798,
+      "fix_full_text_exact": true,
+      "review_flag_injected": 210,
+      "review_flag_untouched": 210,
+      "by_rule": {
+        "FLAG-001": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-002": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-003": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-004": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-005": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-006": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "REV-001": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "REV-002": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 0,
+          "fp": 0
+        },
+        "REV-003": {
+          "injected": 42,
+          "detected": 42,
+          "corrected": 0,
+          "fp": 0
+        },
+        "SYS-001": {
+          "injected": 84,
+          "detected": 84,
+          "corrected": 84,
+          "fp": 0
+        },
+        "SYS-002": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 21,
+          "fp": 0
+        },
+        "SYS-003": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 21,
+          "fp": 0
+        },
+        "SYS-004": {
+          "injected": 21,
+          "detected": 21,
+          "corrected": 21,
+          "fp": 0
+        },
+        "SYS-005": {
+          "injected": 105,
+          "detected": 105,
+          "corrected": 105,
+          "fp": 0
+        },
+        "SYS-006": {
+          "injected": 126,
+          "detected": 126,
+          "corrected": 126,
+          "fp": 0
+        },
+        "SYS-007": {
+          "injected": 42,
+          "detected": 42,
+          "corrected": 42,
+          "fp": 0
+        },
+        "SYS-008": {
+          "injected": 42,
+          "detected": 42,
+          "corrected": 42,
+          "fp": 0
+        },
+        "SYS-009": {
+          "injected": 294,
+          "detected": 294,
+          "corrected": 294,
+          "fp": 0
+        },
+        "SYS-010": {
+          "injected": 42,
+          "detected": 42,
+          "corrected": 42,
+          "fp": 0
+        }
+      },
+      "missed_samples": [],
+      "fp_samples": []
+    },
+    "siku": {
+      "profile": "siku",
+      "copies": 11,
+      "injected_per_copy": 94,
+      "chars": 17930,
+      "clean_control_hits": 0,
+      "injected": 1034,
+      "tp": 1034,
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fix_injected": 924,
+      "fix_corrected": 924,
+      "fix_full_text_exact": true,
+      "review_flag_injected": 110,
+      "review_flag_untouched": 110,
+      "by_rule": {
+        "FLAG-001": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-002": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-003": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-004": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-005": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "FLAG-006": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "REV-001": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "REV-002": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 0,
+          "fp": 0
+        },
+        "REV-003": {
+          "injected": 22,
+          "detected": 22,
+          "corrected": 0,
+          "fp": 0
+        },
+        "SYS-001": {
+          "injected": 44,
+          "detected": 44,
+          "corrected": 44,
+          "fp": 0
+        },
+        "SYS-002": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 11,
+          "fp": 0
+        },
+        "SYS-003": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 11,
+          "fp": 0
+        },
+        "SYS-004": {
+          "injected": 11,
+          "detected": 11,
+          "corrected": 11,
+          "fp": 0
+        },
+        "SYS-005": {
+          "injected": 55,
+          "detected": 55,
+          "corrected": 55,
+          "fp": 0
+        },
+        "SYS-006": {
+          "injected": 66,
+          "detected": 66,
+          "corrected": 66,
+          "fp": 0
+        },
+        "SYS-007": {
+          "injected": 22,
+          "detected": 22,
+          "corrected": 22,
+          "fp": 0
+        },
+        "SYS-008": {
+          "injected": 22,
+          "detected": 22,
+          "corrected": 22,
+          "fp": 0
+        },
+        "SYS-009": {
+          "injected": 154,
+          "detected": 154,
+          "corrected": 154,
+          "fp": 0
+        },
+        "SYS-010": {
+          "injected": 22,
+          "detected": 22,
+          "corrected": 22,
+          "fp": 0
+        },
+        "VAR-001": {
+          "injected": 506,
+          "detected": 506,
+          "corrected": 506,
+          "fp": 0
+        }
+      },
+      "missed_samples": [],
+      "fp_samples": []
+    }
+  }
+}

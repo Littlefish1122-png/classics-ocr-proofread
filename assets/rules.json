@@ -1,0 +1,293 @@
+{
+  "schema": "classics-ocr-rules/1",
+  "name": "classics-ocr-proofread",
+  "version": "0.1.0",
+  "updated": "2026-12-20",
+  "profiles": {
+    "default": {
+      "label": "通用底本",
+      "description": "默认 profile：启用所有通用规则，不启用仅限特定底本的规则（VAR-001 异体归正）。"
+    },
+    "siku": {
+      "label": "四库本",
+      "description": "四库全书本 profile：在 default 基础上启用 VAR-001 异体归正（26 字表，仅四库本底本默认开启）。"
+    }
+  },
+  "front_matter": {
+    "enabled": true,
+    "separator": "(?m)^[ \\t]*[-─—]{8,}[ \\t]*\\r?$",
+    "must_contain": "【",
+    "max_lines": 80,
+    "note": "卷首【撰者】【底本】【字形】【体例】等元数据说明区（自文件开头至首个 8 个以上 -/─/— 组成的分隔行）。该区是整理者所加说明文字、不是古籍正文，scan/fix 默认整区跳过；CLI 用 --include-front-matter 可关闭跳过。"
+  },
+  "principles": {
+    "motto": "宁可漏报，不可误报；不确定的一律只提示、不自动改。",
+    "actions": {
+      "fix": "确定性替换：可自动改写，必须附机器可读报告与原文偏移",
+      "review": "待核候选：只标出并给候选字，必须人工或对校本确认",
+      "flag": "缺字/污损/残留：只标注，不猜测补字"
+    },
+    "order": "先保护字，再按 order 从小到大依次应用；fix 规则不得覆盖受保护字"
+  },
+  "protect": {
+    "chars": ["乾", "昺", "㴶", "竑", "㭿", "橐", "籥", "亶", "尪"],
+    "note": "乾不得并入干（乾隆/乾坤/乾造）；昺㴶竑㭿为人名用字；橐籥亶尪为本字。任何规则不得改写这些字所在位置。"
+  },
+  "whitelist": {
+    "patterns": ["○", "◇", "〔", "〕", "\u3000"],
+    "note": "本语料中 ○ 为节/条分隔符（周易正义 712 处）、◇ 为篇题锚点（三命通会 637—961 处）、〔〕为原书双行小字注与现代校勘标记，均非噪声，不得清除。"
+  },
+  "rules": [
+    {
+      "id": "SYS-001",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 10,
+      "type": "regex",
+      "pattern": "[乂㐅](?=云|曰)",
+      "replacement": "又",
+      "message": "「乂云」「乂曰」当作「又云」「又曰」",
+      "evidence": "四库本「乂云/乂曰/㐅云/㐅曰」及「〔乂〕」共 30 余处；〈五行大义〉「乂用三德」「从作乂」「乂时旸若」为合法本字，故只在云/曰前改。",
+      "examples": {"hit": ["乂云", "㐅曰"], "miss": ["乂用三德", "从作乂", "乂时旸若"]}
+    },
+    {
+      "id": "SYS-002",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 11,
+      "type": "regex",
+      "pattern": "〔[乂㐅]〕",
+      "replacement": "〔又〕",
+      "message": "校勘标记「〔乂〕」当作「〔又〕」",
+      "evidence": "四库本「〔乂〕」为「又」之校勘标记；五行大义「乂」作本字者不在括号内。",
+      "examples": {"hit": ["〔乂〕", "〔㐅〕"], "miss": ["〔乂用三德〕"]}
+    },
+    {
+      "id": "SYS-003",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 12,
+      "type": "regex",
+      "pattern": "㫑",
+      "replacement": "助",
+      "message": "「㫑」为四库本系统性形近讹写，当作「助」",
+      "evidence": "classics-fulltext-fetch 实测：四库本「㫑」均为「助」之讹，无合法他义。",
+      "examples": {"hit": ["㫑我", "相助㫑"], "miss": ["助"]}
+    },
+    {
+      "id": "SYS-004",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 13,
+      "type": "regex",
+      "pattern": "纉",
+      "replacement": "缵",
+      "message": "「纉」为四库本系统性讹写，当作「缵」",
+      "evidence": "classics-fulltext-fetch 实测：四库本「纉」均当作「缵」（纘/纉/缵 一系）。",
+      "examples": {"hit": ["纉绪"], "miss": ["缵"]}
+    },
+    {
+      "id": "SYS-005",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 20,
+      "type": "regex",
+      "pattern": "戊[巳已]",
+      "replacement": "戊己",
+      "skip": {
+        "if_next": "时",
+        "if_context": {"pattern": "日禄归时|归禄于时|归禄格", "window": 80}
+      },
+      "message": "「戊巳」「戊已」多当作「戊己」（土）",
+      "evidence": "四库本 戊巳 225 + 戊已 3，绝大多数当为戊己（「戊巳属土」「戊巳为财」）。反例：①〈三命通会·日禄归时〉「甲寅丁午戊巳己午庚申壬亥癸子」中「戊巳」= 戊日巳时，合法；②「壬日戊巳时」当为戊申之讹（后接「时」）。两处均由 skip 排除。",
+      "examples": {"hit": ["戊巳属土", "戊巳为财", "无戊已破"], "miss": ["日禄归时：甲寅、丁午、戊巳、己午、庚申", "壬日戊巳时"]}
+    },
+    {
+      "id": "SYS-006",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 21,
+      "type": "regex",
+      "pattern": "甲[巳已]",
+      "replacement": "甲己",
+      "skip": {
+        "if_next": "时",
+        "if_context": {"pattern": "日禄归时|归禄于时|归禄格", "window": 80}
+      },
+      "message": "「甲巳」「甲已」当作「甲己」（甲己合土 / 甲己之年）",
+      "evidence": "四库本 甲巳 83 + 甲已 9，通行本 甲巳 14 + 甲已 6，均为甲己之讹（如「甲巳之年丙作首」「甲巳合而化土」「甲巳日怕丙丁时」）。",
+      "examples": {"hit": ["甲巳之年", "甲已合而化土", "甲巳日怕丙丁时"], "miss": ["甲己"]}
+    },
+    {
+      "id": "SYS-007",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 22,
+      "type": "regex",
+      "pattern": "己已",
+      "replacement": "己巳",
+      "message": "「己已」当作「己巳」（己巳年/日/时）",
+      "evidence": "通行本「甲午、己已、丙寅」「甲辰见己已」「甲午见己已」共 4 处，皆为己巳之讹。",
+      "examples": {"hit": ["甲午、己已、丙寅"], "miss": ["己巳"]}
+    },
+    {
+      "id": "SYS-008",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 23,
+      "type": "regex",
+      "pattern": "已巳",
+      "replacement": "己巳",
+      "message": "「已巳」当作「己巳」",
+      "evidence": "四库本 4 处：「已巳林木依附庚寅」「已巳主弱而疾」「已巳富丙辰」等，皆为己巳之讹。",
+      "examples": {"hit": ["已巳林木"], "miss": ["己巳"]}
+    },
+    {
+      "id": "SYS-009",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 30,
+      "type": "regex",
+      "pattern": "(?:(?<=[子丑寅卯辰巳午未申酉])戍)|(?:戍(?=[亥子丑寅卯辰巳午未申酉]))|(?:(?<=[甲乙丙丁戊己庚辛壬癸三])戍)",
+      "replacement": "戌",
+      "message": "「戍」在干支/地支毗邻处当作「戌」",
+      "evidence": "四库本 戍 82 处、通行本 10 处，绝大多数为戌（寅午戍、辰戍丑未、酉戍亥、三戍、戊戍、壬戍）。但「谪戍」「镇戍边」为合法本义，故只在相邻为天干地支或「三」时改；「出亥入戍」这类无锚点的仍留待人工。",
+      "examples": {"hit": ["寅午戍", "辰戍丑未", "戍亥", "三戍", "戊戍", "壬戍"], "miss": ["镇戍边", "谪戍"]}
+    },
+    {
+      "id": "SYS-010",
+      "category": "系统讹写",
+      "action": "fix",
+      "order": 31,
+      "type": "regex",
+      "pattern": "(诗|断|诀|赋|偈|赞|铭|诫|诏)日",
+      "replacement": "\\1曰",
+      "message": "韵文/断语引首「X日」当作「X曰」",
+      "evidence": "四库本「〔诗日〕」1 处、通行本「断日」1 处；但「则日」「盖日」「又日」「或日」「论日」大量为合法（「则日月无光」「盖日主」「又日干」「或日时」「论日主」），故只收语义封闭的韵文引首。",
+      "examples": {"hit": ["诗日", "断日"], "miss": ["则日月无光", "盖日主", "又日干", "或日时", "论日主"]}
+    },
+    {
+      "id": "VAR-001",
+      "category": "异体归正",
+      "action": "fix",
+      "order": 50,
+      "profiles": ["siku"],
+      "type": "map",
+      "map": {
+        "㸔": "看", "㑹": "会", "夀": "寿", "寳": "宝", "歩": "步",
+        "歳": "岁", "様": "样", "竒": "奇", "葢": "盖", "隠": "隐",
+        "闗": "关", "徳": "德", "聨": "联", "胷": "胸", "靑": "青",
+        "㫺": "昔", "㒵": "貌", "㐅": "乂", "彊": "强", "畧": "略",
+        "㝡": "最", "眞": "真", "㸃": "点", "䘏": "恤", "㫖": "旨",
+        "罒": "四"
+      },
+      "message": "四库本残留异体字归正",
+      "evidence": "沿用 classics-fulltext-fetch/assets/variant_table.json 人工核对过的 26 字表；只收 OpenCC t2s + zhconv 之后仍残留者；Unihan kSemanticVariant 不可直接用（会把「奇」并成「畸」）。",
+      "examples": {"hit": ["㸔", "㑹", "靑"], "miss": ["看", "会", "青"]}
+    },
+    {
+      "id": "REV-001",
+      "category": "形近混淆",
+      "action": "review",
+      "order": 60,
+      "type": "regex",
+      "pattern": "[己已]午",
+      "suggestion": "巳午 / 己日午时 / 己未",
+      "skip": {"if_context": {"pattern": "日禄归时|归禄于时|归禄格", "window": 80}},
+      "message": "「己午」「已午」须人工判定：多为「巳午」（火），亦可能是「己日午时」简写或「己未」之讹",
+      "evidence": "四库本 己午 54 + 已午 4：〈五行大义〉引文「南方己午火」「丙丁己午火局」当作巳午；但〈日禄归时〉「己午」= 己日午时合法，「癸日己午时」又疑为己未时之讹。三种读法并存，故只标不改。",
+      "examples": {"hit": ["南方己午火", "已午时尤紧"], "miss": ["丙丁巳午火局"]}
+    },
+    {
+      "id": "REV-002",
+      "category": "形近混淆",
+      "action": "review",
+      "order": 61,
+      "type": "regex",
+      "pattern": "赢(?=疾|弱|劣|瘦|惫)",
+      "suggestion": "羸",
+      "message": "「赢疾/赢弱」疑当作「羸」（瘦弱）",
+      "evidence": "通行本「七岁前赢疾，七岁后徒肥」1 处；四库本「富显以赢余」之「赢」为赢余本字，不可改。",
+      "examples": {"hit": ["赢疾", "赢弱"], "miss": ["赢余"]}
+    },
+    {
+      "id": "REV-003",
+      "category": "形近混淆",
+      "action": "review",
+      "order": 62,
+      "type": "regex",
+      "pattern": "(?<![子丑寅卯辰巳午未申酉甲乙丙丁戊己庚辛壬癸三])戍(?![亥子丑寅卯辰巳午未申酉])",
+      "suggestion": "戌或戊，需据上下文判定",
+      "skip": {"if_context": {"pattern": "谪戍|镇戍|戍边|戍卒|戍守|屯戍|卫戍|戍役|戍人|戍主", "window": 20}},
+      "message": "未锚定的「戍」：多当作「戌」（地支）或「戊」（天干），须人工判定",
+      "evidence": "四库本 82 处「戍」中锚点规则只改 42 处，余 40 处如「卯与戍合」「九月建戍」「午自刑戍刑未」「戍癸化火」仍当为戌/戊；「谪戍」「镇戍边」为合法本义，由 skip 排除。",
+      "examples": {"hit": ["卯与戍合", "戍癸化火"], "miss": ["寅午戍", "谪戍", "镇戍边"]}
+    },
+    {
+      "id": "FLAG-001",
+      "category": "缺字污损",
+      "action": "flag",
+      "order": 70,
+      "type": "regex",
+      "pattern": "\\?{2,}",
+      "message": "连续问号为缺字占位（约 1 个 ? 对应 1 个未识字），勿臆补",
+      "evidence": "通行本 23 处：「玄??」「??滩」「缯彩??基」「珞??录子」「韩??造命书」，皆为罕见字 OCR 未识。",
+      "examples": {"hit": ["玄??", "珞??录子"], "miss": ["玄"]}
+    },
+    {
+      "id": "FLAG-002",
+      "category": "缺字污损",
+      "action": "flag",
+      "order": 71,
+      "type": "regex",
+      "pattern": "(?<!\\?)\\?(?!\\?)",
+      "message": "单个问号：未识字或存疑标记，需查对校本或字形图",
+      "evidence": "周易正义「以人事?之」「倚?大演之数」、渊海子平「瘰?」「腹?（痞）」、通行本「将(?)来」——问号处均缺一字。",
+      "examples": {"hit": ["以人事?之", "瘰?"], "miss": ["玄??"]}
+    },
+    {
+      "id": "FLAG-003",
+      "category": "缺字污损",
+      "action": "flag",
+      "order": 72,
+      "type": "regex",
+      "pattern": "[□▯◻▢■]",
+      "message": "缺字框：底本污损或未识，保留位置不改",
+      "evidence": "四库本「阴阳间隔谬□甚矣」「少□」2 处；通行本「取巫□伎」「坎□飘流」2 处。",
+      "examples": {"hit": ["谬□甚矣"], "miss": ["谬误"]}
+    },
+    {
+      "id": "FLAG-004",
+      "category": "编码残留",
+      "action": "flag",
+      "order": 73,
+      "type": "regex",
+      "pattern": "(?<=[\\u4e00-\\u9fff])[A-Za-z]+|[A-Za-z]+(?=[\\u4e00-\\u9fff])",
+      "message": "汉字间的拉丁字母残留（OCR/编码污染），需人工判断是删是改",
+      "evidence": "周易正义「易o噬」「易o鼎」「坤o象」3 处；周易正义另见 siku 码与 ° 等，由 audit_text.py 负责。",
+      "examples": {"hit": ["易o噬嗑", "坤o象"], "miss": ["Python"]}
+    },
+    {
+      "id": "FLAG-005",
+      "category": "编码残留",
+      "action": "flag",
+      "order": 74,
+      "type": "regex",
+      "pattern": "\ufffd",
+      "message": "U+FFFD 替换符：源文件已损坏，必须回溯重新抓取",
+      "evidence": "classics-fulltext-fetch/audit_text.py 既有 FAIL 项。",
+      "examples": {"hit": ["坏\ufffd字"], "miss": ["好字"]}
+    },
+    {
+      "id": "FLAG-006",
+      "category": "编码残留",
+      "action": "flag",
+      "order": 75,
+      "type": "regex",
+      "pattern": "[\\ue000-\\uf8ff]",
+      "message": "私用区字符残留：多为繁简转换占位或字体私有码，不可直接发布",
+      "evidence": "normalize_text.py 转换期用私用区保护「乾」，若最终文本仍出现即说明未还原。",
+      "examples": {"hit": ["字\ue000"], "miss": ["乾"]}
+    }
+  ]
+}

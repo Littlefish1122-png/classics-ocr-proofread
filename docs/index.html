@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>classics-ocr-proofread · 注入式评测报告</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#57606a;--line:#d0d7de;--ok:#1a7f37;--accent:#0969da}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);line-height:1.65}
+.wrap{max-width:1040px;margin:0 auto;padding:36px 20px 60px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:19px;margin:34px 0 12px;border-left:4px solid var(--accent);padding-left:10px}
+h3{margin:0 0 8px;font-size:16px}
+.sub{font-weight:400;color:var(--muted);font-size:13px}
+.lead{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
+.kpi{display:flex;gap:28px;margin:10px 0 8px;flex-wrap:wrap}
+.kpi div{display:flex;flex-direction:column}
+.kpi b{font-size:24px;color:var(--ok)}
+.kpi span{font-size:12px;color:var(--muted)}
+.card p{margin:4px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{background:#eef1f4;font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:12px}
+.note{font-size:13px;color:var(--muted)}
+ul{margin:6px 0 0 20px;padding:0}
+li{margin:3px 0;font-size:14px}
+footer{margin-top:36px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body><div class=wrap>
+<h1>古籍 OCR 讹字后校 · 注入式评测报告</h1>
+<p class=lead>变量：同一份干净底本人工注入可控讹字（同长度替换），逐偏移对齐 ground truth。规则版本 0.1.0，生成于 2026-12-20。</p>
+<div class=card><h3>default <span class=sub>通用底本</span></h3><div class=kpi><div><b>100.00%</b><span>Precision</span></div><div><b>100.00%</b><span>Recall</span></div><div><b>100.00%</b><span>F1</span></div></div><p>注入 <b>1008</b> 处（21 份底本 × 每份 48 处）· 检出 <b>1008</b> · 漏检 <b>0</b> · 误报 <b>0</b></p><p>fix 还原 <b>798 / 798</b> · 全文逐字节还原 <b>是</b> · review/flag 保持原样 <b>210 / 210</b> · 干净对照命中 <b>0</b></p></div>
+<div class=card><h3>siku <span class=sub>四库本</span></h3><div class=kpi><div><b>100.00%</b><span>Precision</span></div><div><b>100.00%</b><span>Recall</span></div><div><b>100.00%</b><span>F1</span></div></div><p>注入 <b>1034</b> 处（11 份底本 × 每份 94 处）· 检出 <b>1034</b> · 漏检 <b>0</b> · 误报 <b>0</b></p><p>fix 还原 <b>924 / 924</b> · 全文逐字节还原 <b>是</b> · review/flag 保持原样 <b>110 / 110</b> · 干净对照命中 <b>0</b></p></div>
+<h2>方法</h2>
+<ul>
+<li><b>底本</b>：<code>tests/fixtures/bench_base.txt</code>，1630 字干净文本，default / siku 两个 profile 下均 0 命中；含合法例外（日禄归时、谪戍、乂用三德、则日月、赢余）。</li>
+<li><b>注入</b>：按规则表逐条构造可控讹字（如 戊己→戊巳、甲己→甲巳、锚定戌→戍、诗曰→诗日、异体归正 26 字表），同长度替换保证偏移不漂移；每 profile 自动复制底本至注入数 ≥ 1000 处。</li>
+<li><b>指标</b>：TP = 注入点被同规则命中，FN = 漏检，FP = 命中不落在任何注入点；fix 类的「还原」指 fix 后该偏移恢复为原字；「全文逐字节还原」指 fix 输出与期望输出（仅还原 fix 注入、保留 review/flag 注入）完全一致。</li>
+<li><b>对照</b>：未注入底本在对应 profile 下扫描，命中数须为 0；review/flag 注入点 fix 后必须保持原样。</li>
+</ul>
+<h2>按规则明细</h2>
+<table>
+<thead><tr><th>profile</th><th>规则</th><th class=n>注入</th><th class=n>检出</th><th class=n>还原</th><th class=n>FP</th><th class=n>检出率</th><th class=n>还原数</th><th class=n>还原率</th></tr></thead>
+<tbody>
+<tr><td><code>default</code></td><td>FLAG-001</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>FLAG-002</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>FLAG-003</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>FLAG-004</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>FLAG-005</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>FLAG-006</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>REV-001</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>REV-002</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>REV-003</td><td class=n>42</td><td class=n>42</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-001</td><td class=n>84</td><td class=n>84</td><td class=n>84</td><td class=n>0</td><td class=n>100.0%</td><td class=n>84</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-002</td><td class=n>21</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>100.0%</td><td class=n>21</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-003</td><td class=n>21</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>100.0%</td><td class=n>21</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-004</td><td class=n>21</td><td class=n>21</td><td class=n>21</td><td class=n>0</td><td class=n>100.0%</td><td class=n>21</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-005</td><td class=n>105</td><td class=n>105</td><td class=n>105</td><td class=n>0</td><td class=n>100.0%</td><td class=n>105</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-006</td><td class=n>126</td><td class=n>126</td><td class=n>126</td><td class=n>0</td><td class=n>100.0%</td><td class=n>126</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-007</td><td class=n>42</td><td class=n>42</td><td class=n>42</td><td class=n>0</td><td class=n>100.0%</td><td class=n>42</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-008</td><td class=n>42</td><td class=n>42</td><td class=n>42</td><td class=n>0</td><td class=n>100.0%</td><td class=n>42</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-009</td><td class=n>294</td><td class=n>294</td><td class=n>294</td><td class=n>0</td><td class=n>100.0%</td><td class=n>294</td><td class=n>100.0%</td></tr>
+<tr><td><code>default</code></td><td>SYS-010</td><td class=n>42</td><td class=n>42</td><td class=n>42</td><td class=n>0</td><td class=n>100.0%</td><td class=n>42</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>FLAG-001</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>FLAG-002</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>FLAG-003</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>FLAG-004</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>FLAG-005</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>FLAG-006</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>REV-001</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>REV-002</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>REV-003</td><td class=n>22</td><td class=n>22</td><td class=n>0</td><td class=n>0</td><td class=n>100.0%</td><td class=n>0</td><td class=n>0.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-001</td><td class=n>44</td><td class=n>44</td><td class=n>44</td><td class=n>0</td><td class=n>100.0%</td><td class=n>44</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-002</td><td class=n>11</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>100.0%</td><td class=n>11</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-003</td><td class=n>11</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>100.0%</td><td class=n>11</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-004</td><td class=n>11</td><td class=n>11</td><td class=n>11</td><td class=n>0</td><td class=n>100.0%</td><td class=n>11</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-005</td><td class=n>55</td><td class=n>55</td><td class=n>55</td><td class=n>0</td><td class=n>100.0%</td><td class=n>55</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-006</td><td class=n>66</td><td class=n>66</td><td class=n>66</td><td class=n>0</td><td class=n>100.0%</td><td class=n>66</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-007</td><td class=n>22</td><td class=n>22</td><td class=n>22</td><td class=n>0</td><td class=n>100.0%</td><td class=n>22</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-008</td><td class=n>22</td><td class=n>22</td><td class=n>22</td><td class=n>0</td><td class=n>100.0%</td><td class=n>22</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-009</td><td class=n>154</td><td class=n>154</td><td class=n>154</td><td class=n>0</td><td class=n>100.0%</td><td class=n>154</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>SYS-010</td><td class=n>22</td><td class=n>22</td><td class=n>22</td><td class=n>0</td><td class=n>100.0%</td><td class=n>22</td><td class=n>100.0%</td></tr>
+<tr><td><code>siku</code></td><td>VAR-001</td><td class=n>506</td><td class=n>506</td><td class=n>506</td><td class=n>0</td><td class=n>100.0%</td><td class=n>506</td><td class=n>100.0%</td></tr>
+</tbody>
+</table>
+<p class=note>注：review/flag 规则的「还原」列为 0 属正常——它们只标不改；表中检出率即其召回率。</p>
+<h2>复现</h2>
+<p class=note><code>python bench_ocr_proofread.py --min-injections 1000 --out bench_result.json --html docs/benchmark.html</code></p>
+<footer>classics-ocr-proofread v0.1.0 · 规则表 assets/rules.json（20 条）· MIT License</footer>
+</div></body></html>

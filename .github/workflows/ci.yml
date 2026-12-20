@@ -1,0 +1,144 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  selfcheck:
+    name: self-check (py${{ matrix.python }} / ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: 自检（33 项：规则/例子/profile/卷首说明区/正负例/保护字）
+        run: python scripts/self_check.py
+
+      - name: 规则结构与例子
+        run: |
+          python scripts/rule_engine.py profiles
+          python scripts/rule_engine.py check-rules
+          python scripts/rule_engine.py check-rules --profile siku
+
+  bench:
+    name: benchmark 注入评测
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 注入式评测（≥1000 处注入 × 双 profile）
+        run: |
+          mkdir -p .ci-tmp
+          python bench_ocr_proofread.py --min-injections 1000 --out .ci-tmp/bench_result.json --html .ci-tmp/benchmark.html
+
+      - name: 校验评测指标
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open('.ci-tmp/bench_result.json', encoding='utf-8'))
+          assert d['schema'] == 'classics-ocr-proofread-bench/1'
+          for p in ('default', 'siku'):
+              r = d['profiles'][p]
+              assert r['injected'] >= 1000, (p, r['injected'])
+              assert r['tp'] == r['injected'] and r['fn'] == 0 and r['fp'] == 0, (p, r)
+              assert r['fix_full_text_exact'] and r['clean_control_hits'] == 0, (p, r)
+          print('benchmark OK', {p: (r['injected'], r['f1']) for p, r in d['profiles'].items()})
+          PY
+
+  smoke:
+    name: CLI 冒烟（profile / 卷首说明区）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 端到端
+        run: |
+          mkdir -p .ci-tmp
+          python - <<'PY'
+          from pathlib import Path
+          header = ("测试本\n\n【撰者】某\n【字形】异体字（㸔、㑹、夀）按表归正。\n"
+                    "【体例】〔　〕为旧注；◇ 为篇题。\n"
+                    "--------------------------------------------\n\n")
+          body = "戊巳属土，甲巳之年丙作首；乂云四柱；㸔命；玄??；谬□甚矣。\n"
+          Path('.ci-tmp/in.txt').write_text(header + body, encoding='utf-8', newline='')
+          PY
+          python scripts/rule_engine.py fix .ci-tmp/in.txt -o .ci-tmp/fixed_default.txt --report .ci-tmp/rep_default.json
+          python scripts/rule_engine.py fix .ci-tmp/in.txt -o .ci-tmp/fixed_siku.txt --profile siku --report .ci-tmp/rep_siku.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          raw = Path('.ci-tmp/in.txt').read_text(encoding='utf-8')
+          sep = '--------------------------------------------\n\n'
+          header = raw[:raw.index(sep) + len(sep)]
+          d1 = json.load(open('.ci-tmp/rep_default.json', encoding='utf-8'))
+          d2 = json.load(open('.ci-tmp/rep_siku.json', encoding='utf-8'))
+          f1 = Path('.ci-tmp/fixed_default.txt').read_text(encoding='utf-8')
+          f2 = Path('.ci-tmp/fixed_siku.txt').read_text(encoding='utf-8')
+          assert d1['schema'] == 'classics-ocr-proofread/1'
+          assert d1['profile'] == 'default' and d2['profile'] == 'siku'
+          assert f1.startswith(header) and f2.startswith(header), '卷首说明区被改动'
+          assert '戊己属土，甲己之年丙作首；又云四柱；㸔命；玄??；谬□甚矣。' in f1
+          assert '戊己属土，甲己之年丙作首；又云四柱；看命；玄??；谬□甚矣。' in f2
+          assert d1['summary']['fix'] == 3 and d2['summary']['fix'] == 4, (d1['summary'], d2['summary'])
+          assert f2.count('㸔') == 1, '说明区的 㸔 不应被改'
+          print('CLI smoke OK')
+          PY
+
+  package:
+    name: validate package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 校验 frontmatter / 目录 / 文档
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+          root = Path('.')
+          md = (root / 'SKILL.md').read_text(encoding='utf-8')
+          assert md.startswith('---')
+          fm = re.match(r'^---\n(.*?)\n---', md, re.S).group(1)
+          for k in ('name:', 'description:', 'agent_created: true'):
+              assert k in fm, k
+          for d in ('assets', 'scripts', 'tests', 'docs'):
+              assert (root / d).is_dir(), d
+          for f in ('README.md', 'LICENSE', '.gitattributes', 'assets/rules.json',
+                    'scripts/rule_engine.py', 'scripts/self_check.py',
+                    'bench_ocr_proofread.py', 'docs/rules.md', 'docs/benchmark.html',
+                    'tests/fixtures/bench_base.txt'):
+              assert (root / f).is_file(), f
+          rules = json.loads((root / 'assets/rules.json').read_text(encoding='utf-8'))
+          assert rules['schema'] == 'classics-ocr-rules/1'
+          assert {'default', 'siku'} <= set(rules['profiles'])
+          assert any(r.get('profiles') == ['siku'] for r in rules['rules'])
+          assert rules['front_matter']['enabled'] is True
+          print('package structure OK:', len(rules['rules']), 'rules')
+          PY
